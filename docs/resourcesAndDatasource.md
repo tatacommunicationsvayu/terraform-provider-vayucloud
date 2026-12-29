@@ -21,6 +21,7 @@ Use the family pages for an easier reading path. Each page groups resources with
 - [NAS file storage](reference/storage.md)
 - [S3 and VCS object storage](reference/object-storage.md)
 - [Security groups](reference/security-groups.md)
+- [PaaS and managed services](reference/paas.md)
 
 ## Conventions
 
@@ -58,6 +59,18 @@ Use the family pages for an easier reading path. Each page groups resources with
 | `vayucloud_virtualmachine_state` | Power actions on an existing VM (`power_off`, `power_on`, `suspend`, `hard_reboot`, `soft_reboot`, `resume`) | Yes | [Virtual machine state](resources/virtualmachine_state.md) |
 | `vayucloud_security_group` | Security group on a firewall; create, adopt by UUID, or adopt by type/resource ID; nested `rule` blocks | Yes | [Security group](resources/security_group.md) |
 | `vayucloud_virtualmachine_security_group_association` | Attach security groups to a VM; detach on destroy; in-place membership updates | Yes | [Virtual machine security group association](resources/virtualmachine_security_group_association.md) |
+| `vayucloud_postgres` | Managed PostgreSQL; flavor, storage, S3 backup; engagement scope | Yes | [Postgres](resources/postgres.md) |
+| `vayucloud_mysql` | Managed MySQL | Yes | [MySQL](resources/mysql.md) |
+| `vayucloud_documentdb` | Managed DocumentDB | Yes | [DocumentDB](resources/documentdb.md) |
+| `vayucloud_kafka` | Managed Kafka | Yes | [Kafka](resources/kafka.md) |
+| `vayucloud_redis` | Managed Redis | Yes | [Redis](resources/redis.md) |
+| `vayucloud_rabbitmq` | Managed RabbitMQ | Yes | [RabbitMQ](resources/rabbitmq.md) |
+| `vayucloud_opensearch` | Managed OpenSearch | Yes | [OpenSearch](resources/opensearch.md) |
+| `vayucloud_gitlab` | Managed GitLab | Yes | [GitLab](resources/gitlab.md) |
+| `vayucloud_jenkins` | Managed Jenkins | Yes | [Jenkins](resources/jenkins.md) |
+| `vayucloud_container_registry` | Managed Harbor registry | Yes | [Container registry](resources/container_registry.md) |
+| `vayucloud_vayu_container_registry` | Shared VCR (`/shared/vcr`) | Yes | [Vayu container registry](resources/vayu_container_registry.md) |
+| `vayucloud_kubernetes_cluster` | Vayu Kubernetes Service (VKS) cluster | Yes | [Kubernetes cluster](resources/kubernetes_cluster.md) |
 
 Where **Asynchronous** is `Yes`, the provider polls audit logs until the operation completes when the platform requires it.
 
@@ -108,6 +121,50 @@ Where **Asynchronous** is `Yes`, the provider polls audit logs until the operati
 | `vayucloud_list_security_group` | Security groups on a firewall; optional `filter` | [List security group](data-sources/list_security_group.md) |
 | `vayucloud_list_security_group_rules` | Rules for a security group; optional `filter` | [List security group rules](data-sources/list_security_group_rules.md) |
 | `vayucloud_virtualmachine_list_security_group_rules` | Security groups and rules on a VM, grouped by port; optional `filter` | [Virtual machine list security group rules](data-sources/virtualmachine_list_security_group_rules.md) |
+| `vayucloud_paas_datacenter_per_engagement` | PaaS endpoints (data centers) for the engagement | [paas_datacenter_per_engagement](data-sources/paas_datacenter_per_engagement.md) |
+| `vayucloud_business_unit_per_engagement` | Business units in the PaaS engagement | [business_unit_per_engagement](data-sources/business_unit_per_engagement.md) |
+| `vayucloud_environments_per_engagement` | Environments by business unit | [paas_environment_per_engagement](data-sources/paas_environment_per_engagement.md) |
+| `vayucloud_paas_zone_by_environment` | Network zones for an environment | [paas_zone_by_environment](data-sources/paas_zone_by_environment.md) |
+| `vayucloud_paas_zone_os_lookup` | Container OS images for VKS workers | [paas_zone_os_lookup](data-sources/paas_zone_os_lookup.md) |
+| `vayucloud_tags` | Engagement tags | [tags](data-sources/tags.md) |
+| `vayucloud_kubernetes_cluster` | List VKS clusters; optional filters | [kubernetes_cluster](data-sources/kubernetes_cluster.md) |
+| `vayucloud_kubernetes_versions` | Eligible Kubernetes versions per endpoint | [kubernetes_versions](data-sources/kubernetes_versions.md) |
+| `vayucloud_kubernetes_flavors` | VKS node flavors per endpoint | [kubernetes_flavors](data-sources/kubernetes_flavors.md) |
+| `vayucloud_kubernetes_cni` | CNI plugins per endpoint and version | [kubernetes_cni](data-sources/kubernetes_cni.md) |
+| `vayucloud_kubernetes_add_ons` | VKS add-on catalog per zone and version | [kubernetes_add_ons](data-sources/kubernetes_add_ons.md) |
+| `vayucloud_postgres` | List PostgreSQL instances; optional filters | [postgres](data-sources/postgres.md) |
+| `vayucloud_mysql` | List MySQL instances | [mysql](data-sources/mysql.md) |
+| `vayucloud_documentdb` | List DocumentDB instances | [documentdb](data-sources/documentdb.md) |
+| `vayucloud_kafka` | List Kafka instances | [kafka](data-sources/kafka.md) |
+| `vayucloud_redis` | List Redis instances | [redis](data-sources/redis.md) |
+| `vayucloud_rabbitmq` | List RabbitMQ instances | [rabbitmq](data-sources/rabbitmq.md) |
+| `vayucloud_opensearch` | List OpenSearch instances | [opensearch](data-sources/opensearch.md) |
+| `vayucloud_gitlab` | List GitLab instances | [gitlab](data-sources/gitlab.md) |
+| `vayucloud_jenkins` | List Jenkins instances | [jenkins](data-sources/jenkins.md) |
+| `vayucloud_container_registry` | List managed registries | [container_registry](data-sources/container_registry.md) |
+| `vayucloud_vayu_container_registry` | List VCR deployments | [vayu_container_registry](data-sources/vayu_container_registry.md) |
+
+### PaaS managed-service catalogs
+
+Per-service flavor and version data sources (no aggregate `vayucloud_paas_flavors` / `vayucloud_versions`). Full grouping: [PaaS and managed services](reference/paas.md).
+
+| Data source | Description | Registry doc |
+|-------------|-------------|--------------|
+| `vayucloud_postgres_flavors` | Postgres flavors (engagement resolved automatically) | [postgres_flavors](data-sources/postgres_flavors.md) |
+| `vayucloud_postgres_versions` | Postgres versions from cluster templates | [postgres_versions](data-sources/postgres_versions.md) |
+| `vayucloud_jenkins_flavors` | Jenkins flavors (`endpoint_id` where required) | [jenkins_flavors](data-sources/jenkins_flavors.md) |
+| `vayucloud_jenkins_versions` | Jenkins versions | [jenkins_versions](data-sources/jenkins_versions.md) |
+| `vayucloud_gitlab_flavors` | GitLab flavors (`endpoint_id` where required) | [gitlab_flavors](data-sources/gitlab_flavors.md) |
+| `vayucloud_gitlab_versions` | GitLab versions | [gitlab_versions](data-sources/gitlab_versions.md) |
+| `vayucloud_kafka_flavors` / `vayucloud_kafka_versions` | Kafka | [kafka_flavors](data-sources/kafka_flavors.md), [kafka_versions](data-sources/kafka_versions.md) |
+| `vayucloud_redis_flavors` | Redis flavors | [redis_flavors](data-sources/redis_flavors.md) |
+| `vayucloud_documentdb_flavors` / `vayucloud_documentdb_versions` | DocumentDB | [documentdb_flavors](data-sources/documentdb_flavors.md), [documentdb_versions](data-sources/documentdb_versions.md) |
+| `vayucloud_rabbitmq_flavors` / `vayucloud_rabbitmq_versions` | RabbitMQ | [rabbitmq_flavors](data-sources/rabbitmq_flavors.md), [rabbitmq_versions](data-sources/rabbitmq_versions.md) |
+| `vayucloud_opensearch_flavors` / `vayucloud_opensearch_versions` | OpenSearch | [opensearch_flavors](data-sources/opensearch_flavors.md), [opensearch_versions](data-sources/opensearch_versions.md) |
+| `vayucloud_vcr_flavors` | Shared VCR storage catalog (`endpoint_id` where required) | [vcr_flavors](data-sources/vcr_flavors.md) |
+| `vayucloud_harbor_versions` | Harbor / VCR software versions | [harbor_versions](data-sources/harbor_versions.md) |
+
+Example roots: `examples/PaaS/` (data sources under `data-sources/vayucloud_<service>_flavors/` and `vayucloud_<service>_versions/`, resources under `resources/`).
 
 ## Dependency order
 
@@ -145,7 +202,7 @@ For focused walkthroughs by module, see:
 | [NAS operations](guides/nas_operations.md) | File server, volume, export policy, extend NAS zone, zone↔NAS rules |
 | [S3 operations](guides/s3_operations.md) | VCS domain, bucket, user, token, public access |
 
-Example configurations live under `examples/IaaS/resources/`.
+Example configurations live under `examples/IaaS/resources/` and `examples/PaaS/`.
 
 See also the friendly walkthrough on the [VayuCloud provider](index.md) page.
 
@@ -175,6 +232,18 @@ These resources wait on audit completion when the API returns an audit identifie
 | `vayucloud_file_storage_volume` | Create, resize (grow), delete |
 | `vayucloud_file_storage_export_policy` | Attach, detach |
 | `vayucloud_s3_domain` | Create, update (quota), delete |
+| `vayucloud_postgres` | Create, update, delete |
+| `vayucloud_mysql` | Create, update, delete |
+| `vayucloud_documentdb` | Create, update, delete |
+| `vayucloud_kafka` | Create, update, delete |
+| `vayucloud_redis` | Create, update, delete |
+| `vayucloud_rabbitmq` | Create, update, delete |
+| `vayucloud_opensearch` | Create, update, delete |
+| `vayucloud_gitlab` | Create, update, delete |
+| `vayucloud_jenkins` | Create, update, delete |
+| `vayucloud_container_registry` | Create, update, delete |
+| `vayucloud_vayu_container_registry` | Create, update, delete |
+| `vayucloud_kubernetes_cluster` | Create, update, delete |
 
 Synchronous resources (no audit polling): `vayucloud_extend_nas_zone`, `vayucloud_s3_bucket`, `vayucloud_s3_user`, `vayucloud_s3_token`.
 
@@ -187,3 +256,4 @@ The provider performs polling and status checks; no separate wait logic is requi
 - [Firewall to VM guide](guides/firewall_to_vm.md) — Perimeter to workload with rules, VPN, and security groups.
 - [NAS operations guide](guides/nas_operations.md) — NAS vserver through export and firewall rules.
 - [S3 operations guide](guides/s3_operations.md) — VCS domain through tokens and public access.
+- [PaaS and managed services](reference/paas.md) — Engagement scope, managed databases, VKS, and catalogs.

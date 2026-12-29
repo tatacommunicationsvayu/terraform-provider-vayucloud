@@ -21,20 +21,20 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/client"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/account_engagement"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/account_engagement_auditlog"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/account_location"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/auditlog_details"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/file_server"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/file_storage_export_policy"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/file_storage_volume"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/nas"
-	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/account_engagement_auditlog"
-	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/account_location"
-	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/auditlog_details"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_c2s_vpn"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_c2s_vpn_user"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_firewall"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_firewall_rule"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_lb"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_lb_ssl_profile"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_lb_virtualservice"
-	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_firewall_rule"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_public_ip"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/network_zone"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/resource_group_business_unit"
@@ -50,6 +50,19 @@ import (
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/virtualmachine_flavor"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/virtualmachine_image"
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/virtualmachine_security_group_association"
+	containerregistry "github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/container_registry"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/datasources"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/documentdb"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/gitlab"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/jenkins"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/kafka"
+	vks "github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/kubernetes_service"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/mysql"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/opensearch"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/postgres"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/rabbitmq"
+	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/redis"
+	vayucontainerregistry "github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/PaaS/vayu_container_registry"
 )
 
 // Ensure VayuCloudProvider satisfies various provider interfaces.
@@ -191,7 +204,6 @@ func (p *VayuCloudProvider) Configure(ctx context.Context, req provider.Configur
 	if resp.Diagnostics.HasError() {
 		return
 	}
-
 	// Default values to environment variables, but override with
 	// Terraform configuration value if set.
 	username := os.Getenv("VAYU_USERNAME")
@@ -288,6 +300,18 @@ func (p *VayuCloudProvider) Resources(ctx context.Context) []func() resource.Res
 		virtualmachine.NewVirtualMachineStateResource,
 		resource_group_business_unit.NewResourceGroupBusinessUnitResource,
 		resource_group_environment.NewResourceGroupEnvironmentResource,
+		gitlab.NewResourceGitlab,
+		postgres.NewResourcePostgres,
+		documentdb.NewResourceDocumentDB,
+		mysql.NewResourceMySQL,
+		jenkins.NewResourceJenkins,
+		vks.NewResourceKubernetesCluster,
+		containerregistry.NewResourceContainerRegistry,
+		kafka.NewResourceKafka,
+		redis.NewResourceRedis,
+		rabbitmq.NewResourceRabbitMQ,
+		opensearch.NewResourceOpenSearch,
+		vayucontainerregistry.NewResourceVayuContainerRegistry,
 		nas.NewExtendNasZoneResource,
 		s3_domain.NewS3DomainResource,
 		s3_bucket.NewS3BucketResource,
@@ -340,6 +364,49 @@ func (p *VayuCloudProvider) DataSources(ctx context.Context) []func() datasource
 		file_server.NewFileServerDataSource,
 		file_server.NewFileServerListDataSource,
 		virtualmachine_blockstorage.NewVirtualMachineBlockStorageDataSource,
+		postgres.NewDataPostgres,
+		documentdb.NewDataDocumentDB,
+		mysql.NewDataMySQL,
+		gitlab.NewDataGitlab,
+		jenkins.NewDataJenkins,
+		datasources.NewDataPostgresFlavors,
+		datasources.NewDataMySQLFlavors,
+		datasources.NewDataDocumentDBFlavors,
+		datasources.NewDataKafkaFlavors,
+		datasources.NewDataRedisFlavors,
+		datasources.NewDataRabbitMQFlavors,
+		datasources.NewDataOpenSearchFlavors,
+		datasources.NewDataJenkinsFlavors,
+		datasources.NewDataGitlabFlavors,
+		datasources.NewDataVCRFlavors,
+		datasources.NewDataPostgresVersions,
+		datasources.NewDataJenkinsVersions,
+		datasources.NewDataDocumentDBVersions,
+		datasources.NewDataKafkaVersions,
+		datasources.NewDataMySQLVersions,
+		datasources.NewDataRedisVersions,
+		datasources.NewDataGitlabVersions,
+		datasources.NewDataRabbitMQVersions,
+		datasources.NewDataOpenSearchVersions,
+		datasources.NewDataHarborVersions,
+		datasources.NewDataJenkinsPlugin,
+		datasources.NewDataTags,
+		datasources.NewDataVKSFlavors,
+		kafka.NewDataKafka,
+		datasources.NewDataDatacenterPerEngagement,
+		vks.NewDataKubernetesCluster,
+		containerregistry.NewDataContainerRegistry,
+		redis.NewDataRedis,
+		rabbitmq.NewDataRabbitMQ,
+		opensearch.NewDataOpenSearch,
+		vayucontainerregistry.NewDataVayuContainerRegistry,
+		datasources.NewDataCNI,
+		datasources.NewDataZoneOSLookup,
+		datasources.NewDataAddOns,
+		datasources.NewDataZoneByEnvironmentDataSource,
+		datasources.NewDataVKSK8sVersions,
+		datasources.NewDataBusinessUnitPerEngagement,
+		datasources.NewDataEnvironmentPerEngagement,
 		file_storage_volume.NewFileStorageDataSource,
 		nas.NewNasVlanZoneDataSource,
 		security_group.NewListSecurityGroupDataSource,

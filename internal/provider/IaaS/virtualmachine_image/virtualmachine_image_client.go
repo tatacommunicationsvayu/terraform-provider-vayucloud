@@ -17,14 +17,14 @@ import (
 
 // VirtualMachineImage represents a single image entry from the API response.
 type VirtualMachineImage struct {
-	ID                  int64   `json:"id"`
-	OsType              string  `json:"osType"`
-	Name                string  `json:"name"`
-	DisplayName			string  `json:"displayName"`
-	OsMake              string  `json:"osMake"`
-	OsModel             string  `json:"osModel"`
-	OsVersion           string  `json:"osVersion"`
-	OsServicePack       *string `json:"osServicePack"`
+	ID            int64   `json:"id"`
+	OsType        string  `json:"osType"`
+	Name          string  `json:"name"`
+	DisplayName   string  `json:"displayName"`
+	OsMake        string  `json:"osMake"`
+	OsModel       string  `json:"osModel"`
+	OsVersion     string  `json:"osVersion"`
+	OsServicePack *string `json:"osServicePack"`
 }
 
 // VirtualMachineImageResponseData holds the nested data object containing the image list.

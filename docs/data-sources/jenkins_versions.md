@@ -1,0 +1,37 @@
+---
+page_title: "vayucloud_jenkins_versions Data Source - terraform-provider-vayucloud"
+subcategory: ""
+description: |-
+  Lists supported Vayu Jenkins Service versions supported on VayuCloud PaaS.
+---
+
+# vayucloud_jenkins_versions
+
+## Overview
+
+Lists the supported **Jenkins** versions supported on VayuCloud PaaS for provisioning `vayucloud_jenkins` instances.
+
+## Example Usage
+
+```hcl
+data "vayucloud_jenkins_versions" "available" {}
+
+output "jenkins_versions" {
+  value = [for v in data.vayucloud_jenkins_versions.available.versions : v.name]
+}
+```
+
+## Schema / Argument Reference
+
+This data source takes no arguments.
+
+### Read-Only
+
+- `versions` (Attributes List) Supported Jenkins versions. See [Nested Schema for `versions`](#nestedatt--versions).
+
+<a id="nestedatt--versions"></a>
+### Nested Schema for `versions`
+
+Read-Only:
+
+- `name` (String) Supported Jenkins version string (for example, `2.479.1-lts-jdk17`). Pass this value to `vayucloud_jenkins.jenkins_version`.

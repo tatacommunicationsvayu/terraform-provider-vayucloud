@@ -7,11 +7,11 @@ description: |-
 
 # VayuCloud Provider
 
-The VayuCloud provider is used to interact with the resources supported by the VayuCloud platform. Use it to manage network firewalls and firewall rules, load balancers and virtual services, resource groups (business units and environments), network zones, public IP associations, virtual machines, security groups, NAS file storage, S3 (VCS) object storage, and VM power operations.
+The VayuCloud provider is used to interact with the resources supported by the VayuCloud platform. Use it to manage **infrastructure (IaaS)**—network firewalls and firewall rules, load balancers and virtual services, resource groups (business units and environments), network zones, public IP associations, virtual machines, security groups, NAS file storage, S3 (VCS) object storage, and VM power operations—and **managed platform services (PaaS)**—databases, messaging, GitLab/Jenkins, Vayu Kubernetes Service (VKS), and container registries within your authenticated PaaS engagement.
 
-The provider authenticates against the TATA Communications identity provider and uses a Bearer token for API requests. Long-running operations are handled by polling audit logs until completion, so applies can span several minutes for resources such as firewalls and virtual machines.
+The provider authenticates against the TATA Communications identity provider and uses a Bearer token for API requests. Long-running operations are handled by polling audit logs until completion, so applies can span several minutes for resources such as firewalls, virtual machines, and PaaS managed services (including VKS).
 
-> Documentation version: maintained with the provider source. Last reviewed: 2026-10-27.
+> Documentation version: maintained with the provider source. Last reviewed: 2026-12-29.
 
 ## Contents
 
@@ -66,6 +66,33 @@ resource "vayucloud_virtualmachine" "example" {
   is_kdump_or_page_enabled = "No"
 }
 ```
+
+### Managed PaaS (optional)
+
+PaaS resources use engagement-scoped identifiers (`business_unit_id`, `environment_id`, `endpoint_id`, or `zone_id` for VKS). Discover values with data sources, then provision a service or cluster:
+
+```hcl
+data "vayucloud_paas_datacenter_per_engagement" "dc" {}
+data "vayucloud_business_unit_per_engagement" "bu" {}
+data "vayucloud_environments_per_engagement" "env" {}
+
+data "vayucloud_postgres_flavors" "flavors" {}
+data "vayucloud_postgres_versions" "versions" {}
+
+resource "vayucloud_postgres" "example" {
+  business_unit_id = var.business_unit_id
+  environment_id   = var.environment_id
+  instance_name    = var.instance_name
+  instance_flavor  = data.vayucloud_postgres_flavors.flavors.flavors[0].name
+  version          = data.vayucloud_postgres_versions.versions.versions[0].name
+  username         = "postgres_admin"
+  password         = var.instance_password
+  replicas         = "1"
+  storage_capacity = 20
+}
+```
+
+For VKS, use `vayucloud_kubernetes_versions`, `vayucloud_kubernetes_flavors`, `vayucloud_kubernetes_cni`, and `vayucloud_kubernetes_add_ons` with [`vayucloud_kubernetes_cluster`](resources/kubernetes_cluster.md). See [PaaS and managed services](reference/paas.md) and `examples/PaaS/`.
 
 ### Run init, plan, and apply
 
@@ -175,12 +202,15 @@ Start with a family page, then open the linked resource or data-source detail:
 - [NAS file storage](reference/storage.md)
 - [S3 and VCS object storage](reference/object-storage.md)
 - [Security groups](reference/security-groups.md)
+- [PaaS and managed services](reference/paas.md)
 
 For dependency order and asynchronous-operation coverage, see [Resources and data sources overview](resourcesAndDatasource.md).
 
 ## Complete inventory
 
 The family pages above are the recommended navigation path. This compact inventory is retained for search and quick lookup; open the linked page for complete documentation.
+
+PaaS managed services, VKS, and engagement-scoped data sources are **not** duplicated in the tables below. See [PaaS and managed services](reference/paas.md) and [Resources and data sources overview](resourcesAndDatasource.md).
 
 - **Single-object data sources** resolve one resource by identifier.
 - **List data sources** (names ending in `_list`) return collections and often support optional `filter` blocks for client-side narrowing.

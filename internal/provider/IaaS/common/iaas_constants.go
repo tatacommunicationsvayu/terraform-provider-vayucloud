@@ -6,15 +6,15 @@ package common
 
 // API endpoint constants
 const (
-	NetworkOperationsPath = "network_operations"
-	ConfigServicePath = "configservice"
-	SecurityServicePath = "securityservice"
-	InstanceServicePath = "vm-instances"
-	AuditLogServicePath = "auditlog"
-	NetworkServicePath = "network"
-	LoadBalancerServicePath = "loadbalancer"
-	FirewallConfigPath = "firewallconfig"
-	FileStorageServicePath = "nas"
-	ICSOperationsPath = "ics-operations"
+	NetworkOperationsPath    = "network_operations"
+	ConfigServicePath        = "configservice"
+	SecurityServicePath      = "securityservice"
+	InstanceServicePath      = "vm-instances"
+	AuditLogServicePath      = "auditlog"
+	NetworkServicePath       = "network"
+	LoadBalancerServicePath  = "loadbalancer"
+	FirewallConfigPath       = "firewallconfig"
+	FileStorageServicePath   = "nas"
+	ICSOperationsPath        = "ics-operations"
 	SecurityGroupServicePath = "security-group"
 )

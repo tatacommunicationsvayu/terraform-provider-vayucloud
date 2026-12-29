@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-
 	"github.com/tatacommunications/terraform-provider-vayucloud/internal/provider/IaaS/common"
 )
 
@@ -169,7 +168,7 @@ func (c *Client) waitForAuditCompletion(ctx context.Context, auditID string, act
 		}
 
 		switch strings.ToUpper(auditLog.Status) {
-		case AuditStatusCompleted:
+		case AuditStatusCompleted, "Completed":
 			tflog.Info(ctx, "Audit completed successfully", map[string]any{
 				"audit_id": auditID,
 				"status":   auditLog.Status,
@@ -223,7 +222,7 @@ func (c *Client) waitForAuditCompletion(ctx context.Context, auditID string, act
 			}
 			return auditLog, fmt.Errorf("audit operation failed: %s", errorMsg)
 
-		case AuditStatusInProgress:
+		case AuditStatusInProgress, "In Progress":
 			tflog.Debug(ctx, "Audit still in progress, waiting...", map[string]any{
 				"audit_id":     auditID,
 				"attempt":      attempt,
@@ -237,6 +236,56 @@ func (c *Client) waitForAuditCompletion(ctx context.Context, auditID string, act
 			})
 		}
 
+		if attempt < AuditPollMaxAttempts {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(AuditPollInterval):
+			}
+		}
+	}
+
+	return nil, fmt.Errorf("audit operation timed out after %d attempts (%v)", AuditPollMaxAttempts, time.Duration(AuditPollMaxAttempts)*AuditPollInterval)
+}
+
+func (c *Client) PaasAudit(ctx context.Context, auditID string, action string, module string, requestBody any) (*AuditLogResponse, error) {
+	for attempt := 1; attempt <= AuditPollMaxAttempts; attempt++ {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		default:
+		}
+		auditLog, err := c.GetAuditLog(ctx, auditID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get audit log (attempt %d/%d): %w", attempt, AuditPollMaxAttempts, err)
+		}
+
+		switch strings.ToUpper(auditLog.Status) {
+		case AuditStatusCompleted, "Completed":
+			return auditLog, nil
+
+		case AuditStatusFailed:
+			// Try to get error details from comments
+			var errorMsg string
+			if len(auditLog.Comments) > 0 {
+				errorMsg = auditLog.Comments[1].Comment // The first comment is the error message
+			}
+			return auditLog, fmt.Errorf("audit operation failed: %s", errorMsg)
+
+		case AuditStatusInProgress, "In Progress":
+			tflog.Debug(ctx, "Audit still in progress, waiting...", map[string]any{
+				"audit_id":     auditID,
+				"attempt":      attempt,
+				"next_poll_in": AuditPollInterval.String(),
+			})
+		default:
+			tflog.Warn(ctx, "Unknown audit status", map[string]any{
+				"audit_id": auditID,
+				"status":   auditLog.Status,
+			})
+		}
+
+		// Wait before next poll (unless this is the last attempt)
 		if attempt < AuditPollMaxAttempts {
 			select {
 			case <-ctx.Done():

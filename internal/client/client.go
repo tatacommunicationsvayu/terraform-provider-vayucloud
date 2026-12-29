@@ -51,6 +51,7 @@ type Client struct {
 
 // AuthToken represents the authentication token returned by the Spring Boot API.
 type AuthToken struct {
+	StatusCode int `json:"statusCode"`
 	// AccessToken is the Bearer token used for API requests
 	AccessToken string `json:"accessToken"`
 
@@ -133,6 +134,12 @@ func NewClient(ctx context.Context, config *Config) (*Client, error) {
 	return client, nil
 }
 
+// NewClientWithHTTPClient returns a client that sends every request, including authentication,
+// through httpClient. Authentication is deferred until the first API call.
+func NewClientWithHTTPClient(config *Config, httpClient *http.Client) *Client {
+	return &Client{config: config, httpClient: httpClient}
+}
+
 // Authenticate performs authentication against the portal getAuthToken API.
 //
 // POST JSON: { "email", "password" } → { "access_token" } (HTTP 200).
@@ -182,6 +189,9 @@ func (c *Client) Authenticate(ctx context.Context) error {
 	var token AuthToken
 	if err := json.Unmarshal(respBody, &token); err != nil {
 		return fmt.Errorf("failed to parse auth response: %w", err)
+	}
+	if token.StatusCode != 0 && token.StatusCode != http.StatusOK {
+		return fmt.Errorf("authentication failed with status %d: %v", token.StatusCode, token)
 	}
 	if token.AccessToken == "" {
 		return fmt.Errorf("authentication response missing access_token")
@@ -297,7 +307,6 @@ func (c *Client) DoICSRequest(ctx context.Context, method, path string, body int
 		if closeErr != nil {
 			return nil, fmt.Errorf("failed to close response body: %w", closeErr)
 		}
-		
 
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
 			tflog.Debug(ctx, "ICS request received 401, attempting to re-authenticate")
@@ -449,6 +458,84 @@ func (c *Client) DoRequest(ctx context.Context, method, path string, body interf
 	}
 
 	return respBody, nil
+}
+
+// HTTPResult is the successful response from PAASDoRequestWithResponse.
+type HTTPResult struct {
+	Body   []byte
+	Header http.Header
+}
+
+// DoRequestWithResponseHeaders performs an HTTP request with authentication and returns the response body and headers.
+func (c *Client) DoRequestWithResponseHeaders(ctx context.Context, method, path string, body interface{}) (*HTTPResult, error) {
+	return c.paasDoRequestWithResponse(ctx, method, path, body, true)
+}
+
+func (c *Client) paasDoRequestWithResponse(ctx context.Context, method, path string, body interface{}, retryOn401 bool) (*HTTPResult, error) {
+	token, err := c.GetToken(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get authentication token: %w", err)
+	}
+
+	var bodyReader io.Reader
+	if body != nil {
+		bodyBytes, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal request body: %w", err)
+		}
+		bodyReader = bytes.NewReader(bodyBytes)
+	}
+
+	url := APIURL + path
+	req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+token)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-Vayu-Client-Id", "vayu_iac")
+
+	tflog.Debug(ctx, "Executing API request", map[string]any{
+		"method":  method,
+		"url":     url,
+		"headers": fmt.Sprintf("%v", req.Header),
+	})
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	// Handle non-2xx status codes
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		// Check if it's an authentication error (401) - token might have expired
+		if resp.StatusCode == http.StatusUnauthorized && retryOn401 {
+			tflog.Debug(ctx, "Received 401, attempting to re-authenticate")
+			if err := c.Authenticate(ctx); err != nil {
+				return nil, fmt.Errorf("re-authentication failed: %w", err)
+			}
+			return c.paasDoRequestWithResponse(ctx, method, path, body, false)
+		}
+
+		var apiErr APIError
+		if json.Unmarshal(respBody, &apiErr) == nil && (apiErr.Message != "" || apiErr.Code != "") {
+			apiErr.StatusCode = resp.StatusCode
+			return nil, &apiErr
+		}
+		return nil, fmt.Errorf("API request failed with status %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	return &HTTPResult{Body: respBody, Header: resp.Header.Clone()}, nil
 }
 
 // DoRequestWithHTTPStatus performs an authenticated request and returns the HTTP status and raw body.
